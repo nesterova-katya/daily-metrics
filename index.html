@@ -442,15 +442,13 @@ function parseCSV(text) {
       } else if (ch === ',') {
         row.push(cell);
         cell = "";
-      } else if (ch === '' && next === '
-') {
+      } else if (ch === '\r' && next === '\n') {
         row.push(cell);
         rows.push(row);
         row = [];
         cell = "";
         i++;
-      } else if (ch === '
-' || ch === '') {
+      } else if (ch === '\n' || ch === '\r') {
         row.push(cell);
         rows.push(row);
         row = [];
@@ -491,11 +489,22 @@ function parseNum(val) {
   return Number(String(val).replace(",", ".").trim());
 }
 
+async function fetchWithFallback(url) {
+  const target = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
+  try {
+    const res = await fetch(target);
+    if (res.ok) return await res.text();
+  } catch (e) {
+    console.warn("Прямой запрос заблокирован CORS, пробуем через прокси...", e);
+  }
+  const proxyRes = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(target));
+  if (!proxyRes.ok) throw new Error("Не удалось загрузить таблицу: " + proxyRes.status);
+  return await proxyRes.text();
+}
+
 async function initDashboard() {
   try {
-    const separator = GOOGLE_SHEET_CSV_URL.includes("?") ? "&" : "?";
-    const response = await fetch(GOOGLE_SHEET_CSV_URL + separator + "t=" + Date.now());
-    const csvText = await response.text();
+    const csvText = await fetchWithFallback(GOOGLE_SHEET_CSV_URL);
     const rows = parseCSV(csvText);
 
     records = rows.slice(1)
@@ -524,6 +533,10 @@ async function initDashboard() {
         };
       });
 
+    if (records.length === 0) {
+      throw new Error("В таблице не найдено заполненных строк");
+    }
+
     const select = document.getElementById("phaseSelect");
     const p1Count = records.filter(r => r.phase === 1).length;
     const p2Count = records.filter(r => r.phase === 2).length;
@@ -538,7 +551,7 @@ async function initDashboard() {
     updateDashboard();
   } catch (err) {
     console.error("Ошибка загрузки Google Таблицы:", err);
-    document.getElementById("periodSubtitle").textContent = "Откройте файл через GitHub Pages для загрузки данных";
+    document.getElementById("periodSubtitle").textContent = "Ошибка: " + err.message;
   }
 }
 
