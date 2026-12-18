@@ -329,6 +329,47 @@
 .refresh-btn:hover {
   background: #edf0f4;
 }
+@media (max-width: 600px) {
+  body {
+    padding: 12px;
+  }
+  header h1 {
+    font-size: 17px;
+  }
+  .controls {
+    padding: 12px 14px;
+    gap: 14px;
+  }
+  .control-group {
+    width: 100%;
+  }
+  select {
+    min-width: 100%;
+    width: 100%;
+  }
+  .toggles {
+    gap: 14px;
+  }
+  .kpi-grid {
+    gap: 10px;
+  }
+  .kpi-card {
+    padding: 12px 14px;
+  }
+  .kpi-value {
+    font-size: 22px;
+  }
+  .chart-card {
+    padding: 14px 12px;
+  }
+  .chart-wrapper {
+    height: 210px;
+  }
+  #tooltip {
+    max-width: calc(100vw - 24px);
+    font-size: 12px;
+  }
+}
   </style>
 </head>
 <body>
@@ -630,7 +671,7 @@ function drawChart(canvasId, config) {
     }
   }
 
-  const maxTicks = Math.min(12, n);
+  const maxTicks = Math.min(W < 500 ? 5 : 12, n);
   const step = Math.max(1, Math.floor((n - 1) / (maxTicks - 1)));
   ctx.fillStyle = "#64707d";
   ctx.textAlign = "center";
@@ -806,12 +847,12 @@ function attachHover(canvasId, hasRightAxis) {
   const canvas = document.getElementById(canvasId);
   const tooltip = document.getElementById("tooltip");
 
-  canvas.addEventListener("mousemove", e => {
+  const handleMove = (clientX, clientY) => {
     const rect = canvas.getBoundingClientRect();
     const padL = 36;
     const padR = hasRightAxis ? 42 : 16;
     const plotW = rect.width - padL - padR;
-    const relX = e.clientX - rect.left - padL;
+    const relX = clientX - rect.left - padL;
     const n = currentFiltered.length;
 
     if (n === 0 || relX < -10 || relX > plotW + 10) {
@@ -847,14 +888,22 @@ function attachHover(canvasId, hasRightAxis) {
 
     const ttW = tooltip.offsetWidth;
     const ttH = tooltip.offsetHeight;
-    let left = e.clientX + 14;
-    let top = e.clientY + 14;
-    if (left + ttW > window.innerWidth - 12) left = e.clientX - ttW - 14;
-    if (top + ttH > window.innerHeight - 12) top = e.clientY - ttH - 14;
+    let left = clientX + 14;
+    let top = clientY + 14;
+    if (left + ttW > window.innerWidth - 12) left = Math.max(12, clientX - ttW - 14);
+    if (top + ttH > window.innerHeight - 12) top = Math.max(12, clientY - ttH - 14);
 
     tooltip.style.left = left + "px";
     tooltip.style.top = top + "px";
-  });
+  };
+
+  canvas.addEventListener("mousemove", e => handleMove(e.clientX, e.clientY));
+  canvas.addEventListener("touchstart", e => {
+    if (e.touches.length > 0) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  canvas.addEventListener("touchmove", e => {
+    if (e.touches.length > 0) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
 
   canvas.addEventListener("mouseleave", () => {
     hoverIndex = -1;
