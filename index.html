@@ -315,15 +315,31 @@
     #tooltip .tt-row {
       margin-top: 2px;
     }
+    .refresh-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.refresh-btn:hover {
+  background: #edf0f4;
+}
   </style>
 </head>
 <body>
 <div class="container">
-  <header>
+    <header>
     <h1>Динамика состояния при терапии ГТР и депрессии</h1>
-    <div class="subtitle" id="periodSubtitle">Загрузка данных...</div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div class="subtitle" id="periodSubtitle">Загрузка данных...</div>
+      <button class="refresh-btn" id="refreshBtn" title="Подтянуть свежие записи из таблицы">↻ Обновить</button>
+    </div>
   </header>
-
   <div class="controls">
     <div class="control-group">
       <label class="title" for="phaseSelect">Этап терапии</label>
@@ -854,6 +870,14 @@ window.addEventListener("resize", renderAllCharts);
 
 attachHover("emotionChart", false);
 attachHover("resourceChart", true);
+document.getElementById("refreshBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("refreshBtn");
+  btn.textContent = "⏳ Загрузка...";
+  btn.disabled = true;
+  await initDashboard();
+  btn.textContent = "↻ Обновить";
+  btn.disabled = false;
+});  
 initDashboard();
 </script>
 </body>
